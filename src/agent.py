@@ -168,6 +168,25 @@ class ToolAgent:
         else:
             knowledge_context = "Вопрос не требует поиска по справочным документам."
 
+        if request_type == "knowledge" and knowledge_context in {
+            "В базе знаний нет релевантных фрагментов.",
+            "В базе знаний пока нет документов.",
+        }:
+            final_answer = "В базе знаний ответа нет."
+            if on_token_callback:
+                on_token_callback(final_answer)
+            self.dialogue_memory.save_context(user_message, final_answer)
+            return {
+                "user_message": user_message,
+                "steps": [],
+                "final_answer": final_answer,
+                "total_time": time.time() - start_time,
+                "request_type": request_type,
+                "memory": self.dialogue_memory.load_memory_variables(),
+                "knowledge_context": knowledge_context,
+                "model": self.llm._llm_type if hasattr(self, "llm") else "LangChainChain",
+            }
+
         step_logs = []
         final_answer = ""
         current_step = 0
